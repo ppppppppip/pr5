@@ -27,3 +27,20 @@ class RF02TariffUpdate(unittest.TestCase):
         self.assertEqual(app.quotes.quote("north", 2, "standard"), 200)
         app.tariffs.update("north", 150)
         self.assertEqual(app.quotes.quote("north", 2, "standard"), 300)
+
+class RF03FixedAmount(unittest.TestCase):
+    """Сумма подтверждённой заявки не меняется при смене тарифа."""
+
+    def test_receipt_keeps_confirmed_amount(self):
+        app = Application()
+        order = app.bookings.confirm("north", 2, "standard")
+        app.tariffs.update("north", 150)
+        self.assertEqual(app.receipts.receipt(order["number"])["amount"], 200)
+
+    def test_new_booking_uses_new_rate_old_stays(self):
+        app = Application()
+        old = app.bookings.confirm("north", 2, "standard")
+        app.tariffs.update("north", 150)
+        new = app.bookings.confirm("north", 2, "standard")
+        self.assertEqual(new["amount"], 300)
+        self.assertEqual(app.receipts.receipt(old["number"])["amount"], 200)
