@@ -26,8 +26,7 @@ class BookingService:
         self.store = store
 
     def confirm(self, zone, weight, service):
-        if weight <= 0 or service not in ("standard", "express"):
-            raise ValueError("invalid shipment")
+        self.quotes.validate(zone, weight, service)
         amount = self.quotes.quote(zone, weight, service)
         item = self.store.add(zone, weight, service, amount)
         return {"number": item.number, "amount": item.amount}
