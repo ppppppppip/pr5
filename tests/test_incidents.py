@@ -44,3 +44,41 @@ class RF03FixedAmount(unittest.TestCase):
         new = app.bookings.confirm("north", 2, "standard")
         self.assertEqual(new["amount"], 300)
         self.assertEqual(app.receipts.receipt(old["number"])["amount"], 200)
+
+class RF04Validation(unittest.TestCase):
+    """Граничные и негативные случаи из README."""
+
+    def setUp(self):
+        self.app = Application()
+
+    def test_weight_must_be_positive_integer(self):
+        for bad in (0, -1, 2.5, "3", True):
+            with self.subTest(weight=bad):
+                with self.assertRaises(ValueError):
+                    self.app.bookings.confirm("north", bad, "standard")
+
+    def test_unknown_service_rejected(self):
+        with self.assertRaises(ValueError):
+            self.app.bookings.confirm("north", 1, "drone")
+
+    def test_unknown_zone_rejected_as_value_error(self):
+        with self.assertRaises(ValueError):
+            self.app.bookings.confirm("east", 1, "standard")
+
+    def test_rejected_booking_is_not_stored(self):
+        with self.assertRaises(ValueError):
+            self.app.bookings.confirm("east", 1, "standard")
+        ok = self.app.bookings.confirm("north", 1, "standard")
+        self.assertEqual(ok["number"], 1)
+
+    def test_amount_is_integer(self):
+        order = self.app.bookings.confirm("south", 7, "express")
+        self.assertEqual(order["amount"], 1120)
+        self.assertIsInstance(order["amount"], int)
+
+    def test_lanes(self):
+        std = self.app.bookings.confirm("north", 1, "standard")
+        exp = self.app.bookings.confirm("north", 1, "express")
+        lane = self.app.dispatch.lane
+        self.assertEqual(lane(self.app.store.get(std["number"])), "regular")
+        self.assertEqual(lane(self.app.store.get(exp["number"])), "priority")
