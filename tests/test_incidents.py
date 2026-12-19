@@ -20,3 +20,10 @@ class RF01ServiceInCacheKey(unittest.TestCase):
         a = self.app.bookings.confirm("south", 4, "standard")
         b = self.app.bookings.confirm("south", 4, "express")
         self.assertEqual((a["amount"], b["amount"]), (320, 640))
+
+class RF02TariffUpdate(unittest.TestCase):
+    def test_new_rate_after_update(self):
+        app = Application()
+        self.assertEqual(app.quotes.quote("north", 2, "standard"), 200)
+        app.tariffs.update("north", 150)
+        self.assertEqual(app.quotes.quote("north", 2, "standard"), 300)
